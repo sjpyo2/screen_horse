@@ -55,6 +55,7 @@ input,select{background:#0a1220;border:1px solid #38506f;color:var(--t);border-r
 .up{color:#f87171}.dn{color:#60a5fa}.mx{border-collapse:collapse;font-size:12px;text-align:center}.mx td,.mx th{border:1px solid #14223a;padding:3px 7px;min-width:44px;font-variant-numeric:tabular-nums}.mx td.q{cursor:pointer;background:#08121f}.mx td.q:hover{background:#3b2f0b}.mx td.on{background:#a16207;color:#fff}.mx td.hot{box-shadow:inset 0 0 0 1px #fbbf24}
 .jk{font-size:11px;color:#9fb3cf;line-height:1.35}
 </style></head><body>
+<div id="tb" style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;background:#0a1220;padding:6px 10px;border-bottom:1px solid #1e2c46"><span class="sub">데이터 관리</span><button class="btn" onclick="bkp()">💾 백업</button><button class="btn" onclick="ldp()">📂 불러오기</button><button class="btn" onclick="rst()">🗑 초기화</button></div>
 <div style="background:#000;text-align:center;padding:5px 10px;color:#ef4444;font-weight:900;font-size:15px;letter-spacing:2px;border-bottom:1px solid #450a0a;text-shadow:0 0 8px #dc262688">만든이: 핏빛초콜릿</div>
 <header>
  <div><h1>🏇 ROYAL DERBY GRAND PRIX</h1><div class="sub" id="info"></div></div>
@@ -129,6 +130,8 @@ function pos(s,L){const r=R0+L*LW,pr=Math.PI*R0;let x,y,hx,hy,p;
  return{x,y,hx,hy}}
 /* 진로 막힘 · 바깥 추월 · 슬립스트림 */
 function interact(st,D,dt){
+ let lp=-1,l2=-1;for(const t of st){if(t.fin!==null)continue;if(t.p>lp){l2=lp;lp=t.p}else if(t.p>l2)l2=t.p}
+ for(const s of st){s.rb=1;if(s.fin!==null)continue;const f=s.p/D;}
  for(const s of st){s.cap=1e9;s.dr=0;s.cor=isCor(sIn(s.p,D))?1:0;if(s.fin!==null)continue;
   let ah=null,bd=8;
   for(const t of st){if(t===s||t.fin!==null)continue;const dp=t.p-s.p;if(dp>0&&dp<bd&&Math.abs(t.L-s.L)<.85){ah=t;bd=dp}}
@@ -146,12 +149,12 @@ function stepH(s,D,g,dt,tm){
  if(f<.1)m*=.9+h.start/100*.1-(s.stum&&f<.05?.12:0);
  if(h.style==='front'){if(f<.4)m+=.015;else if(f<.75)m-=.005}else if(h.style==='close'&&f<.4)m-=.01;
  if(f>.68){let b=(h.brs-60)/100*.045;if(h.style==='close')b*=1.25;if(h.trait==='late'&&f>.8)b+=.035;m+=s.e>0?b:b*.3}
- if(s.kk&&f>s.kk.at&&s.e>0){m+=s.kk.pw;s.kk.on=1}if(f>s.k1&&f<s.k1+.16)m+=.012+(h.brs-60)/100*.02;if(f>s.k2&&f<s.k2+.12)m+=.014+(h.brs-60)/100*.03*(s.e>0?1:.3);s.n+=(Math.random()-.5)*dt*4-s.n*dt*.6;m*=1+s.n*(h.trait==='wild'?.05:.028);
+ if(s.kk&&f>s.kk.at&&s.e>0){m+=s.kk.pw;s.kk.on=1}if(f>s.k1&&f<s.k1+.16)m+=.012+(h.brs-60)/100*.02;if(f>s.k2&&f<s.k2+.12)m+=.014+(h.brs-60)/100*.03*(s.e>0?1:.3);s.n+=(Math.random()-.5)*dt*4-s.n*dt*.6;m*=1+s.n*(h.trait==='wild'?.06:.035);m*=1+s.sv*Math.sin(f*s.sw+s.sp0);
  if(s.e<15)m*=.972+Math.max(0,s.e+25)/40*.028;
- let tg=(15.8+(h.spd-60)*.013)*m/(1+s.L*.016*s.cor);tg=Math.min(tg,s.cap)*(s.dr?1.004:1);s.v+=(tg-s.v)*Math.min(1,dt*2.5);
+ let tg=(15.8+(h.spd-60)*.013)*m*(s.rb||1)/(1+s.L*.016*s.cor);tg=Math.min(tg,s.cap)*(s.dr?1.004:1);s.v+=(tg-s.v)*Math.min(1,dt*2.5);
  s.e-=dt*Math.pow(s.v/16,3)*(100/T)*(1.35-h.sta/170)*.88*(s.dr?.88:1);
  const np=s.p+s.v*dt;if(np>=D&&s.fin===null)s.fin=tm+dt*(D-s.p)/(np-s.p);s.p=np}
-const mkSt=hs=>hs.map((h,i)=>({h,p:0,v:0,e:100,n:0,fin:null,stum:h.trait==='start'&&Math.random()<.4,ph:Math.random()*6,day:gauss()*.018,L:i*.85,tl:h.style==='front'?.4:h.style==='stalk'?1.2:2.3,bt:0,cap:1e9,dr:0,cor:0,k1:R(.25,.55),k2:R(.62,.85),kk:Math.random()<.14?{at:R(.78,.88),pw:R(.05,.09)}:null}));
+const mkSt=hs=>hs.map((h,i)=>({h,p:0,v:0,e:100,n:0,fin:null,stum:h.trait==='start'&&Math.random()<.4,ph:Math.random()*6,day:gauss()*.018,L:i*.85,tl:h.style==='front'?.4:h.style==='stalk'?1.2:2.3,bt:0,cap:1e9,dr:0,cor:0,k1:R(.25,.55),k2:R(.62,.85),sv:R(.025,.045),sw:R(10,18),sp0:R(0,6.28),kk:Math.random()<.14?{at:R(.78,.88),pw:R(.05,.09)}:null}));
 function simOrder(hs,D,g){const st=mkSt(hs);let tm=0,left=hs.length;while(left&&tm<200){interact(st,D,.25);for(const s of st)if(s.fin===null){stepH(s,D,g,.25,tm);if(s.fin!==null)left--}tm+=.25}
  return st.sort((a,b)=>(a.fin??999)-(b.fin??999)).map(s=>s.h.id)}
 function mc(hs,D,g,N){const w=hs.map(()=>.5);for(let k=0;k<N;k++)w[simOrder(hs,D,g)[0]-1]++;const t=w.reduce((a,b)=>a+b);return w.map(x=>x/t)}
@@ -186,7 +189,7 @@ function board(){entry();matrix();const r=RC,lock=ph!=='BET';let h=`<table><tr><
  const rk=r.m.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
  r.hs.forEach((x,i)=>{h+=`<tr class="row ${B.sel.includes(i)?'sel':''}" onclick="selH(${i})"><td><span class="no" style="background:${x.silk[0]};color:${x.silk[1]}">${x.id}</span></td><td><b>${x.name}</b><br><span class="mut">${x.jk.name} · ${STYLE[x.style]}</span></td><td>${cond(x)}</td><td>${rk.indexOf(i)+1}</td><td><b class="${r.odds[i]>=15?'pos':''}">${r.odds[i].toFixed(1)}</b></td><td>${r.plc[i].toFixed(1)}</td></tr>`});
  $('#board').innerHTML=h+'</table>'+(lock?'<div class="sub">경주 진행 중 — 마권 판매 마감</div>':'')}
-function selH(i){if(ph!=='BET')return;const n=B.type==='quin'?2:1;if(B.sel.includes(i))B.sel=B.sel.filter(x=>x!==i);else{B.sel.push(i);if(B.sel.length>n)B.sel.shift()}board();slip()}
+function selH(i){B.hv=i;if(ph!=='BET'){entry();return}const n=B.type==='quin'?2:1;if(B.sel.includes(i))B.sel=B.sel.filter(x=>x!==i);else{B.sel.push(i);if(B.sel.length>n)B.sel.shift()}board();slip()}
 function setType(t){B.type=t;B.sel=[];board();slip()}
 function slip(){const T={win:'단승',plc:'연승',quin:'복승'};const free=S.cash-committed();
  const odd=()=>B.type==='win'?RC.odds[B.sel[0]]:B.type==='plc'?RC.plc[B.sel[0]]:RC.q(B.sel[0],B.sel[1]);const need=B.type==='quin'?2:1;
@@ -237,13 +240,26 @@ function drift(){if(!RC||ph!=='BET')return;const m=RC.m.map(x=>x*(1+R(-.035,.035
  RC.q=(i,j)=>{const a=RC.m[i],b=RC.m[j],q=a*b/(1-a)+b*a/(1-b);return clamp(Math.round(.75/q*10)/10,2,999)};board();slip()}
 setInterval(drift,2500);
 const arw=(i)=>{const p=RC.po&&RC.po[i],o=RC.odds[i];return !p||p===o?'':o>p?'<span class="up">▲</span>':'<span class="dn">▼</span>'};
-function entry(){if(!RC)return;const r=RC;let h=`<table class="ent"><tr><th>마번</th><th>마명</th><th>주파능력</th><th>선행력</th><th>추입력</th><th>각질</th><th>선행/추입 빈도%</th><th>기수 · 기승중량</th><th>기수 승률/폼</th><th>최근 5경기 착순</th><th>착차</th><th>추세</th><th>단승</th></tr>`;
- r.hs.forEach((x,i)=>{const f=FR(x),c2=CL(x),a=AB(x),tr=trend(x),avg=x.form.reduce((p,q)=>p+q)/5,sty=x.trait==='wild'?'자유':STYLE[x.style],fb=Math.round(f*.62),cb=Math.round(c2*.62);
- h+=`<tr class="row ${B.sel.includes(i)?'sel':''}" onclick="selH(${i})"><td><span class="no" style="background:${x.silk[0]};color:${x.silk[1]}">${x.id}</span></td><td class="l"><b>${x.name}</b><div class="jk">${x.age}세 ${x.sex} · ${x.wt}kg(${x.wtd>=0?'+':''}${x.wtd}) · ${cond(x)}</div></td><td>${mbar(a,'#ef4444')}</td><td>${mbar(f,'#eab308')}</td><td>${mbar(c2,'#f97316')}</td><td>${sty}</td>
- <td><div class="dual"><i style="width:${fb}%;background:#22d3ee">${fb}</i><i style="width:${100-fb}%;background:#818cf8">${cb}</i></div></td>
- <td class="l"><b>${x.jk.name}</b><div class="jk">${x.jk.age}세 · 데뷔 ${x.jk.dbt} · ${x.jk.kg}kg</div></td><td class="l"><div class="jk">승률 ${pct(x.jk.win)} · 올해 ${x.jk.wk}승<br>${x.jk.hand} ${x.jk.form>.4?'🔥':x.jk.form<-.4?'🧊':''}</div></td>
- <td>${x.form.map(rcc).join('')}</td><td>${((avg-1)*.55).toFixed(1)}</td><td style="color:${tr[1]};font-size:18px">${tr[0]}</td><td><b class="${r.odds[i]>=15?'pos':''}">${r.odds[i].toFixed(1)}</b> ${arw(i)}</td></tr>`});
- $('#entry').innerHTML=h+'</table>'}
+const fmtT=s=>Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');
+function mkHist(h){const sp=h.spd-h.hid;return h.form.map(f=>{const d=pick([h.bestD,h.bestD,1000,1200,1400,1600,1800]);return{d,g:pick(['양호','양호','다습','불량']),f,t:d/(15.8+(sp-60)*.013)*1.04+(f-1)*.13+gauss()*.5,jk:pick(JK),m:((f-1)*.55).toFixed(1)}})}
+function ana(){const r=RC,D=r.D,sc=r.hs.map(h=>{h.te=h.te||clamp(Math.round(h.tC+gauss()*6),40,100);const df=dfit(h,D),fit=df==='적합'?4:df==='보통'?0:-5,mud=r.g>.3?(h.trait==='mud'?4:-1):0;return AB(h)+(h.cVis-80)*.25+(h.te-80)*.15+fit+mud+h.jk.form*2+(h.jk.win-.18)*30+(h.wtd>=3?1.5:0)}),ex=sc.map(s=>Math.exp(s/4)),z=ex.reduce((a,b)=>a+b);
+ return r.hs.map((h,i)=>({p:ex[i]/z,ev:ex[i]/z*r.odds[i],te:h.te,gap:h.te-h.cVis}))}
+function entry(){if(!RC)return;const r=RC,an=ana(),fav=r.odds.indexOf(Math.min(...r.odds)),hv=B.hv!=null&&B.hv<r.hs.length?B.hv:fav,cc=v=>v>=90?'#22c55e':v>=80?'#84cc16':v>=70?'#eab308':'#ef4444';
+ const top=an.map((a,i)=>[a.ev,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).filter(x=>x[0]>=.85),hot=r.hs.map((_,i)=>i).filter(i=>r.odds[i]<5&&(an[i].ev<.6||r.hs[i].cVis<72)),gd=r.hs.map((h,i)=>[h.cVis,i]).sort((a,b)=>b[0]-a[0]).slice(0,2);
+ let h=`<div class="sub" style="margin-bottom:8px;line-height:1.7">💡 <b>분석 요약</b> · 가치 상위(예상승률×배당): ${top.map(x=>`<b class="up">${x[1]+1}번 ${r.hs[x[1]].name}</b>(EV ${x[0].toFixed(2)})`).join(', ')||'뚜렷한 저평가마 없음'} · 컨디션 최상: ${gd.map(x=>`${x[1]+1}번(${x[0]})`).join(', ')} · ⚠ 과열/불안 인기마: ${hot.map(i=>i+1+'번').join(', ')||'없음'} <span class="mut">※ 참고용 지표이며 결과를 보장하지 않습니다</span></div>
+ <table class="ent"><tr><th>마번</th><th>마명</th><th>컨디션</th><th>조교(1F)</th><th>주파능력</th><th>선행력</th><th>추입력</th><th>각질</th><th>기수 · 최근 10경기</th><th>최근 5경기</th><th>적성</th><th>착차</th><th>추세</th><th>AI승률 · EV</th><th>단승</th></tr>`;
+ r.hs.forEach((x,i)=>{x.t1=x.t1||(13.2-(x.tC-70)*.045+gauss()*.15);const a=an[i],tr=trend(x),avg=x.form.reduce((p,q)=>p+q)/5,sty=x.trait==='wild'?'자유':STYLE[x.style],hs=x.hist=x.hist||mkHist(x),w10=Math.round(10*x.jk.win*(1+x.jk.form*.25)),p10=Math.min(10,w10+Math.round(2.8+x.jk.form*1.5));
+ h+=`<tr class="row ${B.sel.includes(i)?'sel':''} ${hv===i?'':''}" onclick="selH(${i})"><td><span class="no" style="background:${x.silk[0]};color:${x.silk[1]}">${x.id}</span></td><td class="l"><b>${x.name}</b><div class="jk">${x.age}세 ${x.sex} · ${x.wt}kg(${x.wtd>=0?'+':''}${x.wtd})</div></td>
+ <td>${mbar(x.cVis,cc(x.cVis))}<div class="jk">${cond(x)}</div></td><td>${x.t1.toFixed(1)}초<div class="jk">평가 ${a.te} ${a.gap>=12?'<span class="up">⚠호조</span>':a.gap<=-12?'<span class="dn">⚠부진</span>':''}</div></td>
+ <td>${mbar(AB(x),'#ef4444')}</td><td>${mbar(FR(x),'#eab308')}</td><td>${mbar(CL(x),'#f97316')}</td><td>${sty}</td>
+ <td class="l"><b>${x.jk.name}</b> ${x.jk.form>.4?'🔥':x.jk.form<-.4?'🧊':''}<div class="jk">승률 ${pct(x.jk.win)} · ${x.jk.kg}kg<br>최근10 ${w10}승 ${p10}연대</div></td>
+ <td>${x.form.map(rcc).join('')}<div class="jk">최고 ${fmtT(Math.min(...hs.map(q=>q.t)))}</div></td><td class="l"><div class="jk">거리 ${dfit(x,r.D)}<br>주로 ${x.trait==='mud'?'다습 강함':r.g>.3?'다습 불안':'무난'}</div></td>
+ <td>${((avg-1)*.55).toFixed(1)}</td><td style="color:${tr[1]};font-size:18px">${tr[0]}</td><td><b>${(a.p*100).toFixed(0)}%</b><div class="jk">EV <b class="${a.ev>=1?'up':a.ev<.6?'dn':''}">${a.ev.toFixed(2)}</b> ${a.ev>=1?'▲저평가':a.ev<.6?'▽과열':''}</div></td>
+ <td><b class="${r.odds[i]>=15?'pos':''}">${r.odds[i].toFixed(1)}</b> ${arw(i)}</td></tr>`});
+ const H=r.hs[hv];H.hist=H.hist||mkHist(H);
+ h+=`</table><div style="margin-top:12px;display:flex;gap:22px;flex-wrap:wrap"><div><b>${hv+1}번 ${H.name}</b> <span class="sub">최근 5경기 상세 (행 클릭 시 변경)</span><table class="ent"><tr><th>거리</th><th>주로</th><th>기록</th><th>착순</th><th>착차</th><th>기수</th></tr>${H.hist.map(q=>`<tr><td>${q.d}m</td><td>${q.g}</td><td>${fmtT(q.t)}</td><td>${rcc(q.f)}</td><td>${q.m}</td><td>${q.jk}</td></tr>`).join('')}</table></div>
+ <div class="jk" style="min-width:250px;line-height:1.9"><b>패독 코멘트</b>: ${H.clues&&H.clues.length?H.clues.join(' / '):'특이사항 없음'}<br>혈통: ${H.sire} × ${H.dam} · ${H.origin} · 통산 ${H.runs}전 ${H.wins}승<br>조교사 ${H.trainer} · 기수 ${H.jk.name}(${H.jk.hand})<br>적정거리 ${H.bestD}m · 이번 ${r.D}m(${dfit(H,r.D)}) · 기질 ${H.trait==='wild'?'까다로움':H.trait==='start'?'출발 불안':H.trait==='late'?'막판 강함':H.trait==='mud'?'다습 강함':'무난'}</div></div>`;
+ $('#entry').innerHTML=h}
 function matrix(){if(!RC)return;const r=RC,n=r.hs.length,rk=r.m.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]),hd=i=>`<th style="background:${r.hs[i].silk[0]};color:${r.hs[i].silk[1]}">${i+1}</th>`;
  let h=`<table class="mx"><tr><th>마번</th>${r.hs.map((_,i)=>hd(i)).join('')}</tr><tr><th>단식</th>${r.hs.map((_,i)=>`<td class="${r.odds[i]<10?'up':'dn'}">${r.odds[i].toFixed(1)}</td>`).join('')}</tr><tr><th>연식</th>${r.hs.map((_,i)=>`<td class="${r.plc[i]<5?'up':'dn'}">${r.plc[i].toFixed(1)}</td>`).join('')}</tr></table><table class="mx" style="margin-top:8px"><tr><th>복식</th>${r.hs.slice(0,n-1).map((_,i)=>hd(i)).join('')}</tr>`;
  for(let j=1;j<n;j++){h+=`<tr>${hd(j)}`;for(let i=0;i<n-1;i++){if(i>=j){h+='<td style="border:0"></td>';continue}const q=r.q(i,j),on=B.type==='quin'&&B.sel.includes(i)&&B.sel.includes(j);h+=`<td class="q ${on?'on':''} ${rk.includes(i)&&rk.includes(j)?'hot':''} ${q<10?'up':q<50?'dn':''}" onclick="pickQ(${i},${j})">${q>=1000?'999':q.toFixed(1)}</td>`}h+='</tr>'}
@@ -272,6 +288,17 @@ function addAsset(){const v=+inV.value;if(!v||!inN.value)return;S.assets.push({i
 function loan(id,amt){const a=S.assets.find(x=>x.id===id);amt=Math.min(amt,a.val*LTV[a.type]-a.loan);if(amt<=0)return;a.loan+=amt;S.cash+=amt;save();all()}
 function repay(id){const a=S.assets.find(x=>x.id===id),p=Math.min(a.loan,S.cash);a.loan-=p;S.cash-=p;save();all()}
 function repayShark(){const p=Math.min(S.shark,S.cash);S.shark-=p;S.cash-=p;save();all()}
+const S0=()=>({cash:500000,assets:[{id:1,type:'부동산',name:'우리집 아파트',val:150000000,loan:0},{id:2,type:'차량',name:'내 자동차',val:20000000,loan:0}],shark:0,rec:{},n:1,log:[]});
+function norm(){S.bet=S.bet||{};['win','plc','quin'].forEach(k=>S.bet[k]=S.bet[k]||{n:0,hit:0,spent:0,ret:0});S.hist=S.hist||[];S.rec=S.rec||{};S.assets=S.assets||[];S.shark=S.shark||0;S.n=S.n||1;S.log=S.log||[]}
+function mdl(h){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';d.innerHTML=`<div style="background:#101a2c;border:1px solid #2b3d5c;border-radius:10px;padding:18px;width:min(520px,100%);color:#e5edf9;font-size:14px;line-height:1.6">${h}</div>`;d.onclick=e=>{if(e.target===d)d.remove()};document.body.appendChild(d);return d}
+const TAS='width:100%;height:150px;margin:10px 0;background:#08121f;color:#9fb3cf;border:1px solid #2b3d5c;border-radius:6px;font-size:11px;box-sizing:border-box';
+function bkp(){const j=JSON.stringify({app:'royal-derby',ver:3,at:new Date().toISOString(),S}),d=mdl(`<b>💾 백업</b><div class="sub">파일로 저장하거나 내용을 복사해 보관하세요.</div><textarea id="bk" readonly style="${TAS}"></textarea><div style="text-align:right"><button class="btn" id="bc">복사</button> <button class="btn" id="bs">파일 저장</button> <button class="btn" id="bx">닫기</button></div>`),ta=d.querySelector('#bk');ta.value=j;
+ d.querySelector('#bx').onclick=()=>d.remove();d.querySelector('#bc').onclick=function(){ta.select();try{navigator.clipboard.writeText(j)}catch(e){document.execCommand('copy')}this.textContent='복사됨'};
+ d.querySelector('#bs').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download='derby-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove()}}
+function ldp(){const d=mdl(`<b>📂 불러오기</b><div class="sub">백업 파일을 선택하거나 내용을 붙여넣으세요. 현재 데이터는 덮어써집니다.</div><input type="file" id="lf" accept=".json,application/json" style="margin-top:10px;display:block"><textarea id="lt" style="${TAS}"></textarea><div id="le" style="color:#f87171;min-height:22px"></div><div style="text-align:right"><button class="btn" id="la">적용</button> <button class="btn" id="lx">취소</button></div>`);
+ d.querySelector('#lx').onclick=()=>d.remove();d.querySelector('#lf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>d.querySelector('#lt').value=r.result;r.readAsText(f)};
+ d.querySelector('#la').onclick=()=>{try{let o=JSON.parse(d.querySelector('#lt').value);o=o.S||o;if(typeof o.cash!=='number'||!Array.isArray(o.assets))throw 0;S=o;norm();save();d.remove();newRace()}catch(e){d.querySelector('#le').textContent='올바른 백업 내용이 아닙니다.'}}}
+function rst(){ask('현금·자산·베팅 기록을 모두 <b>초기화</b>합니다. 되돌릴 수 없으니 필요하면 먼저 백업하세요.<br>진행할까요?',()=>{S=S0();norm();save();newRace()})}
 function ask(m,cb){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center';d.innerHTML=`<div style="background:#101a2c;border:1px solid #2b3d5c;border-radius:10px;padding:20px;max-width:360px;color:#e5edf9;font-size:14px;line-height:1.6"><div style="margin-bottom:16px">${m}</div><div style="text-align:right"><button class="btn" id="aN">취소</button> <button class="btn" id="aY">확인</button></div></div>`;document.body.appendChild(d);d.querySelector('#aN').onclick=()=>d.remove();d.querySelector('#aY').onclick=()=>{d.remove();cb()}}
 function sell(id){const a=S.assets.find(x=>x.id===id);if(!a)return;const net=Math.max(0,Math.round(a.val*.85-a.loan));ask(`<b>${a.name}</b>을(를) 급매로 팔면 시세의 85%에서 대출을 뺀 <b>${won(net)}</b>을 받습니다.<br>진행할까요?`,()=>{S.cash+=net;S.assets=S.assets.filter(x=>x.id!==id);save();all()})}
 const TN={win:'단승',plc:'연승',quin:'복승'};
