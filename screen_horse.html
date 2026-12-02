@@ -272,7 +272,8 @@ function addAsset(){const v=+inV.value;if(!v||!inN.value)return;S.assets.push({i
 function loan(id,amt){const a=S.assets.find(x=>x.id===id);amt=Math.min(amt,a.val*LTV[a.type]-a.loan);if(amt<=0)return;a.loan+=amt;S.cash+=amt;save();all()}
 function repay(id){const a=S.assets.find(x=>x.id===id),p=Math.min(a.loan,S.cash);a.loan-=p;S.cash-=p;save();all()}
 function repayShark(){const p=Math.min(S.shark,S.cash);S.shark-=p;S.cash-=p;save();all()}
-function sell(id){const a=S.assets.find(x=>x.id===id);if(!confirm(`${a.name}을(를) 급매로 팔면 시세의 85%에서 대출을 뺀 금액을 받습니다. 진행할까요?`))return;S.cash+=Math.max(0,a.val*.85-a.loan);S.assets=S.assets.filter(x=>x!==a);save();all()}
+function ask(m,cb){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center';d.innerHTML=`<div style="background:#101a2c;border:1px solid #2b3d5c;border-radius:10px;padding:20px;max-width:360px;color:#e5edf9;font-size:14px;line-height:1.6"><div style="margin-bottom:16px">${m}</div><div style="text-align:right"><button class="btn" id="aN">취소</button> <button class="btn" id="aY">확인</button></div></div>`;document.body.appendChild(d);d.querySelector('#aN').onclick=()=>d.remove();d.querySelector('#aY').onclick=()=>{d.remove();cb()}}
+function sell(id){const a=S.assets.find(x=>x.id===id);if(!a)return;const net=Math.max(0,Math.round(a.val*.85-a.loan));ask(`<b>${a.name}</b>을(를) 급매로 팔면 시세의 85%에서 대출을 뺀 <b>${won(net)}</b>을 받습니다.<br>진행할까요?`,()=>{S.cash+=net;S.assets=S.assets.filter(x=>x.id!==id);save();all()})}
 const TN={win:'단승',plc:'연승',quin:'복승'};
 function logTab(){const ks=['win','plc','quin'],tot=ks.reduce((a,k)=>{const b=S.bet[k];a.n+=b.n;a.hit+=b.hit;a.spent+=b.spent;a.ret+=b.ret;return a},{n:0,hit:0,spent:0,ret:0});
  const roi=b=>b.spent?(b.ret-b.spent)/b.spent*100:0,rc=b=>`<b class="${b.ret-b.spent>=0?'pos':'neg'}">${b.spent?(roi(b)>=0?'+':'')+roi(b).toFixed(1)+'%':'-'}</b>`;
@@ -285,7 +286,7 @@ function logTab(){const ks=['win','plc','quin'],tot=ks.reduce((a,k)=>{const b=S.
  <div class="box"><div class="sub">최고 환급</div><b style="font-size:20px">${best.got?won(best.got):'-'}</b><div class="sub">${best.got?`${TN[best.type]} ${best.pk}번 · ${best.odd}배`:''}</div></div>
  <div class="box"><div class="sub">최다 연속 적중 / 연속 낙첨</div><b style="font-size:22px">${mxW}연승 / ${mxL}연패</b></div></div>
  <div class="box"><h3>베팅 종류별 성적</h3><table><tr><th>구분</th><th>구매 수</th><th>적중</th><th>적중률</th><th>총 구매액</th><th>총 환급액</th><th>손익</th><th>수익률</th></tr>${ks.map(k=>row(TN[k],S.bet[k])).join('')}${row('토탈',tot)}</table></div>
- <div class="box" style="margin-top:12px"><h3>최근 베팅 내역 <span class="sub">(최대 300건)</span> <button class="btn" style="float:right;padding:3px 10px" onclick="if(confirm('베팅 기록을 모두 초기화할까요?')){S.bet={};['win','plc','quin'].forEach(k=>S.bet[k]={n:0,hit:0,spent:0,ret:0});S.hist=[];save();all()}">기록 초기화</button></h3>
+ <div class="box" style="margin-top:12px"><h3>최근 베팅 내역 <span class="sub">(최대 300건)</span> <button class="btn" style="float:right;padding:3px 10px" onclick="ask('베팅 기록을 모두 초기화할까요?',()=>{S.bet={};['win','plc','quin'].forEach(k=>S.bet[k]={n:0,hit:0,spent:0,ret:0});S.hist=[];save();all()})">기록 초기화</button></h3>
  <div style="max-height:360px;overflow:auto"><table><tr><th>경주</th><th>종류</th><th>선택</th><th>배당</th><th>구매액</th><th>결과</th><th>환급</th></tr>${h.slice(0,100).map(x=>`<tr><td>제 ${x.n} 경주</td><td>${TN[x.type]}</td><td>${x.pk}번</td><td>${x.odd}배</td><td>${won(x.amt)}</td><td class="${x.hit?'pos':'neg'}">${x.hit?'적중':'낙첨'}</td><td>${x.hit?won(x.got):'-'}</td></tr>`).join('')||'<tr><td colspan=7 class="mut">아직 베팅 기록이 없습니다. 마권을 사고 경주를 끝까지 보세요.</td></tr>'}</table></div></div>`}
 function head(){$('#cash').textContent=won(S.cash);$('#debt').textContent=won(debt());$('#nw').textContent=won(nw());$('#nwb').classList.toggle('neg',nw()<0)}
 function all(){head();board();entry();matrix();slip();horsesTab();tipsTab();assetsTab();logTab()}
@@ -385,19 +386,14 @@ function draw(t){
  if(!RC)return;const D=RC.D,o=order(),lead=o[0],ref=Math.max(...st.map(s=>s.p)),active=ph==='RACE'||ph==='DONE';
  const pts=st.map(s=>({s,q:pos(sIn(ref-(ref-s.p)*SP,D),s.L)}));
  let tz=1,tx=CX,ty=CY;
- if(active){const g=o.slice(0,3).map(s=>pts.find(p=>p.s===s).q);tx=g.reduce((a,q)=>a+q.x,0)/g.length;ty=g.reduce((a,q)=>a+q.y,0)/g.length;const sp=lead.p-o[o.length-1].p,fin=lead.p/D,dl=o[1]&&lead.p-o[1].p<3&&fin>.72;
-  if(lead.fin!==null&&CAM.fr!==RC){CAM.fr=RC;CAM.ft=t}
-  const sh=ph==='DONE'||lead.fin!==null?'SIDE':fin<.06?'WIDE':fin<.2?'SIDE':fin<.28?'HELI':fin<.45?'SIDE':fin<.52?'FRONT':fin<.64?'SIDE':fin<.7?'CLOSE':fin<.8?'SIDE':fin<.86?'HELI':fin<.93?'FRONT':'CLOSE';
-  if(sh!==CAM.sh){CAM.sh=sh;CAM.pun=.7}
-  tz=sh==='WIDE'?1.3:sh==='HELI'?1.0:sh==='CLOSE'?3.2:clamp(2.15-sp*.035,1.35,2.2)+(fin>.8?.25:0);if(sh==='SIDE'&&dl)tz=2.5+.12*Math.sin(t/260);
-  
-  const tgtBT=lead.fin===null?((dl&&fin>.94)||D-lead.p<14?1:0):(photo&&t-CAM.ft<800?1:0);BT+=(tgtBT-BT)*.12;TS=1-.55*BT;
-  CAM.rt=(dl?.06:.025)*Math.sin(t/900)+BT*.05*(lead.h.id%2?1:-1)}
+ if(active){const g=o.slice(0,3).map(s=>pts.find(p=>p.s===s).q);tx=g.reduce((a,q)=>a+q.x,0)/g.length;ty=g.reduce((a,q)=>a+q.y,0)/g.length;const fin=lead.p/D,sp=lead.p-o[Math.min(4,o.length-1)].p;
+  tz=fin<.05?1.5:fin>.85?1.9:clamp(1.8-sp*.02,1.45,1.8);
+  if(lead.fin!==null){if(CAM.fr!==RC){CAM.fr=RC;CAM.fx=CAM.x;CAM.fy=CAM.y;CAM.fz=Math.min(CAM.z,1.5)}tx=CAM.fx;ty=CAM.fy;tz=CAM.fz}}
  else if(ph==='GO'){const q=pos(sIn(0,D),4);tx=q.x;ty=q.y;tz=1.9}
- CAM.pun*=.93;CAM.r+=((CAM.rt||0)-CAM.r)*.05;if(!active&&ph!=='GO'){BT*=.9;TS=1}CAM.z+=(tz+CAM.pun-CAM.z)*.06;CAM.x+=(tx-CAM.x)*.1;CAM.y+=(ty-CAM.y)*.1;
+ CAM.pun=0;CAM.r=0;TS=1;BT=0;CAM.z+=(tz-CAM.z)*.06;CAM.x+=(tx-CAM.x)*.1;CAM.y+=(ty-CAM.y)*.1;
  const z=CAM.z,hx=W/2/z,hy=H/2/z,cxp=clamp(CAM.x,hx,W-hx),cyp=clamp(CAM.y,hy,H-hy);
  c.setTransform(1,0,0,1,0,0);c.fillStyle='#0b1226';c.fillRect(0,0,W,H);
- c.translate(W/2,H/2);c.rotate(CAM.r);c.scale(z,z);const sk=active&&lead.p>D*.85&&lead.fin===null?3:0;c.translate(-cxp+(Math.random()-.5)*sk,-cyp+(Math.random()-.5)*sk);
+ c.translate(W/2,H/2);c.rotate(CAM.r);c.scale(z,z);const sk=0;c.translate(-cxp+(Math.random()-.5)*sk,-cyp+(Math.random()-.5)*sk);
  c.drawImage(BG,0,0);
  c.textAlign='center';
  if(!active){const a=pos(sIn(0,D),-.6),b=pos(sIn(0,D),12.5);c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=3;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.fillStyle='#fbbf24';c.font='bold 13px sans-serif';c.fillText('START '+D+'m',a.x,a.y-8)}
@@ -421,8 +417,8 @@ function draw(t){
   if(active&&s===lead){c.fillStyle='#fde047';c.font='bold 12px "Noto Sans KR"';c.fillText(s.h.name,q.x,q.y-52)}});
  if(BT>.1){if(!(TRL.length&&0))TRL.push(cur);if(TRL.length>7)TRL.shift()}else TRL=[];
  c.setTransform(1,0,0,1,0,0);
- if(active&&ph!=='DONE'&&CAM.sh==='FRONT')drawFront(o,lead,t);
- if(active){c.fillStyle='rgba(255,255,255,.8)';c.font='bold 13px monospace';c.textAlign='right';c.fillText('● CAM '+({WIDE:'1 파노라마',SIDE:'2 측면 추적',HELI:'3 헬기샷',FRONT:'4 정면',CLOSE:'5 기수 클로즈업'}[CAM.sh]||''),W-14,24)}
+ 
+ 
  if(BT>.02){c.save();c.globalAlpha=.22*BT;c.globalCompositeOperation='screen';c.drawImage(cv,5*BT,0);c.drawImage(cv,-5*BT,0);c.restore();
   c.fillStyle=`rgba(0,255,110,${.07*BT})`;c.fillRect(0,0,W,H);c.font='bold 16px monospace';c.textAlign='center';
   for(let i=0;i<46;i++){const x=i*36+10,sp2=60+(i*37)%90,y0=((t/1000*sp2+i*131)%(H+300))-150;for(let j=0;j<9;j++){c.fillStyle=`rgba(80,255,140,${BT*(j===8?.5:.16*(j/9))})`;c.fillText(String.fromCharCode(0x30A0+((i*7+j*13+(t/90|0))%60)),x,y0-j*18)}}
